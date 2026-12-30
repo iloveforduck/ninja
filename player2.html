@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANIME xyz — پلیر</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Vazirmatn', Tahoma, sans-serif; }
+  :root {
+    --bg: #0f172a;
+    --panel: rgba(17, 24, 39, 0.94);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #9333ea;
+    --border: rgba(148, 163, 184, 0.18);
+    --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  }
+  body {
+    background:
+      radial-gradient(circle at 15% 10%, rgba(147, 51, 234, 0.10), transparent 32%),
+      radial-gradient(circle at 85% 15%, rgba(167, 139, 250, 0.10), transparent 28%),
+      linear-gradient(180deg, #0f172a, #111827 45%, #0f172a);
+    color: var(--text); min-height: 100vh;
+  }
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+
+  .header {
+    position: sticky; top: 0; z-index: 50;
+    padding: 12px 20px; backdrop-filter: blur(16px);
+    background: rgba(6, 10, 16, 0.82);
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .header .logo {
+    font-size: 20px; font-weight: 700; color: var(--accent);
+    text-shadow: 0 0 10px rgba(147, 51, 234, 0.3);
+    cursor: pointer; text-decoration: none;
+  }
+  .header .nav-back {
+    color: var(--muted); font-size: 13px; text-decoration: none;
+    padding: 6px 14px; border: 1px solid var(--border); border-radius: 10px;
+    transition: 0.2s;
+  }
+  .header .nav-back:hover { border-color: var(--accent); color: var(--text); }
+
+  .main { padding: 20px; max-width: 1400px; margin: 0 auto; }
+
+  .player-section { display: grid; grid-template-columns: 1fr 340px; gap: 16px; }
+  @media(max-width: 900px) { .player-section { grid-template-columns: 1fr; } }
+
+  .video-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; box-shadow: var(--shadow);
+    backdrop-filter: blur(10px);
+  }
+  .video-wrap { position: relative; background: #000; }
+  .video-wrap video { width: 100%; max-height: 65vh; display: block; background: #000; }
+
+  /* Subtitle styling — white text with black background/outline */
+  video::cue {
+    color: #fff !important;
+    background-color: rgba(0, 0, 0, 0.8) !important;
+    text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000 !important;
+    font-family: 'Vazirmatn', Tahoma, sans-serif !important;
+    font-size: 16px !important;
+    border-radius: 4px !important;
+    padding: 2px 4px !important;
+    line-height: 1.4 !important;
+  }
+  video::cue(background) {
+    background-color: rgba(0, 0, 0, 0.8) !important;
+  }
+  .loading-overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.7);
+    display: none; justify-content: center; align-items: center; z-index: 10;
+  }
+  .loading-overlay.active { display: flex; }
+  .spinner {
+    width: 50px; height: 50px; border: 4px solid rgba(34,211,238,0.2);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .video-info { padding: 16px 20px; }
+  .video-info h1 { font-size: 1.3rem; margin-bottom: 4px; }
+  .video-info .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 10px; }
+  .video-info .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .video-info .tag {
+    background: rgba(34,211,238,0.1); color: var(--accent);
+    padding: 4px 10px; border-radius: 6px; font-size: 0.75rem;
+    border: 1px solid rgba(34,211,238,0.2);
+  }
+
+  .controls-bar {
+    padding: 10px 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    border-top: 1px solid var(--border);
+  }
+  .btn {
+    padding: 8px 14px; border-radius: 10px; cursor: pointer; font-size: 0.82rem;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+    color: var(--text); transition: 0.18s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: var(--accent); background: rgba(34,211,238,0.08); }
+  .btn.active { background: rgba(34,211,238,0.18); border-color: rgba(34,211,238,0.6); color: #fff; }
+
+  .sidebar {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; box-shadow: var(--shadow); backdrop-filter: blur(10px);
+    display: flex; flex-direction: column; max-height: 75vh;
+  }
+  .sidebar h2 {
+    padding: 16px 18px 10px; font-size: 1rem; color: var(--accent);
+    border-bottom: 1px solid var(--border);
+  }
+  .arc-selector { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .arc-selector select {
+    width: 100%; padding: 8px 12px; background: rgba(7,12,20,0.82);
+    color: var(--text); border: 1px solid var(--border); border-radius: 10px;
+    font-size: 0.85rem; outline: none; cursor: pointer;
+  }
+  .arc-selector select:focus { border-color: rgba(34,211,238,0.8); }
+  .ep-list { flex: 1; overflow-y: auto; padding: 8px; }
+  .ep-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border-radius: 10px; cursor: pointer; transition: 0.15s;
+    border: 1px solid transparent; margin-bottom: 4px;
+  }
+  .ep-item:hover { background: rgba(34,211,238,0.06); border-color: rgba(34,211,238,0.2); }
+  .ep-item.active { background: rgba(34,211,238,0.12); border-color: rgba(34,211,238,0.4); }
+  .ep-num {
+    background: var(--accent); color: #000; width: 32px; height: 32px;
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.78rem; flex-shrink: 0;
+  }
+  .ep-item.active .ep-num { background: #fff; }
+  .ep-title { flex: 1; font-size: 0.82rem; color: #ccc; }
+  .ep-item.active .ep-title { color: #fff; }
+  .ep-badges { display: flex; gap: 4px; }
+  .ep-badge {
+    font-size: 0.65rem; padding: 2px 6px; border-radius: 4px;
+    background: rgba(255,255,255,0.08); color: var(--muted);
+  }
+
+  #toasts {
+    position: fixed; bottom: 16px; left: 16px; z-index: 200;
+    display: flex; flex-direction: column; gap: 8px; max-width: 380px;
+  }
+  .toast {
+    padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+    background: rgba(10,15,24,0.96); color: var(--text); box-shadow: var(--shadow);
+    font-size: 0.82rem; animation: toastIn 0.2s ease; backdrop-filter: blur(10px);
+  }
+  .toast.success { border-color: rgba(52,211,153,0.5); }
+  .toast.error { border-color: rgba(251,113,133,0.5); }
+  .toast.warn { border-color: rgba(251,191,36,0.5); }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .empty { text-align: center; padding: 40px; color: #444; }
+  .loading-msg { text-align: center; padding: 20px; color: #555; font-size: 0.85rem; }
+</style>
+<script>window.__DOMAINS__={"MAIN":"anime-ninja.com","WWW":"www.anime-ninja.com","WATCH":"watch.anime-ninja.com","VOD":"vod.anime-ninja.com","ALL":["anime-ninja.com","www.anime-ninja.com","watch.anime-ninja.com","vod.anime-ninja.com"]};</script>
+</head>
+<body>
+
+<div class="header">
+  <a class="logo" href="/">🎬 ANIME xyz</a>
+  <a class="nav-back" href="/">← بازگشت به لیست</a>
+</div>
+
+<div class="main">
+  <div class="player-section">
+    <div class="video-card">
+      <div class="video-wrap">
+        <div class="loading-overlay" id="loadingOverlay">
+          <div class="spinner"></div>
+        </div>
+        <video id="videoPlayer" controls crossorigin="anonymous"></video>
+      </div>
+      <div class="video-info">
+        <h1 id="animeTitle">انیمه‌ای انتخاب نشده</h1>
+        <div class="sub" id="animeSub">یک قسمت از لیست کنار انتخاب کن</div>
+        <div class="tags" id="animeTags"></div>
+      </div>
+      <div class="controls-bar">
+        <button class="btn" id="btnSubFa" onclick="toggleSub('fa')">📝 زیرنویس فارسی</button>
+        <button class="btn" id="btnSubEn" onclick="toggleSub('en')">📝 زیرنویس انگلیسی</button>
+        <button class="btn" id="btnSubOff" onclick="toggleSubOff()">🚫 بدون زیرنویس</button>
+        <button class="btn" onclick="copyLink()">🔗 کپی لینک</button>
+        <button class="btn" onclick="downloadEpisode()">⬇️ دانلود قسمت</button>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <h2>📋 قسمت‌ها</h2>
+      <div class="arc-selector">
+        <select id="arcSelect"></select>
+      </div>
+      <div class="ep-list" id="episodeList">
+        <div class="empty">انیمه‌ای انتخاب نشده</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+  let allAnime = [];
+  let currentAnime = null;
+  let currentArc = null;
+  let currentEpisodes = [];
+  let hlsInstance = null;
+  let currentWmToken = null;
+  let currentVod = null;
+  let subFaTrack = null;
+  let subEnTrack = null;
+  let wmTrack = null;
+  let activeSubLang = null;
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialAnimeId = urlParams.get('id');
+  const initialArc = urlParams.get('arc');
+  const initialEp = urlParams.get('ep');
+
+  function toast(msg, type) {
+    const box = document.getElementById('toasts');
+    const t = document.createElement('div');
+    t.className = 'toast ' + (type || 'info');
+    t.textContent = msg;
+    box.appendChild(t);
+    setTimeout(() => {
+      t.style.opacity = '0';
+      t.style.transform = 'translateX(-14px)';
+      setTimeout(() => t.remove(), 300);
+    }, 4000);
+  }
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  async function api(path) {
+    try {
+      const r = await fetch(path);
+      if (!r.ok) return { ok: false, status: r.status };
+      const ct = r.headers.get('content-type') || '';
+      if (ct.includes('json')) return await r.json();
+      return { ok: true, status: r.status };
+    } catch (e) { return { ok: false, error: e.message }; }
+  }
+
+  function showLoading(show) {
+    document.getElementById('loadingOverlay').classList.toggle('active', show);
+  }
+
+  // ==================== INIT ====================
+  async function init() {
+    const d = await api('/api/anime');
+    if (!d || !d.ok) {
+      toast('خطا در بارگذاری لیست انیمه‌ها', 'error');
+      return;
+    }
+    allAnime = d.anime || [];
+
+    if (initialAnimeId) {
+      const anime = allAnime.find(a => a.id === initialAnimeId);
+      if (anime) {
+        selectAnime(anime, initialArc, initialEp);
+        return;
+      }
+    }
+    toast('یک انیمه از صفحه اصلی انتخاب کن', 'warn');
+  }
+
+  // ==================== ANIME SELECT ====================
+  function selectAnime(anime, forceArc, forceEp) {
+    currentAnime = anime;
+
+    const arcKeys = Object.keys(anime.arcs || {});
+    if (!arcKeys.length) { toast('فصلی پیدا نشد', 'warn'); return; }
+
+    const sel = document.getElementById('arcSelect');
+    sel.innerHTML = arcKeys.map(k => {
+      const arc = anime.arcs[k];
+      return `<option value="${esc(k)}" ${forceArc === k ? 'selected' : ''}>${esc(arc.title || k)} — ${arc.episodes} قسمت</option>`;
+    }).join('');
+
+    currentArc = (forceArc && arcKeys.includes(forceArc)) ? forceArc : arcKeys[0];
+
+    document.getElementById('animeTitle').textContent = anime.title || 'نامشخص';
+    document.getElementById('animeSub').textContent = `${arcKeys.length} فصل — مجموع ${Object.values(anime.arcs).reduce((s,a) => s + a.episodes, 0)} قسمت`;
+
+    const tags = document.getElementById('animeTags');
+    tags.innerHTML = '';
+    if (anime.year) tags.innerHTML += `<span class="tag">📅 ${esc(anime.year)}</span>`;
+    if (anime.rating) tags.innerHTML += `<span class="tag">⭐ ${esc(anime.rating)}</span>`;
+    if (anime.status) tags.innerHTML += `<span class="tag">${esc(anime.status)}</span>`;
+    (anime.categories || []).slice(0, 4).forEach(c => {
+      tags.innerHTML += `<span class="tag">${esc(c)}</span>`;
+    });
+
+    // دکمه تغییر فصل
+    sel.onchange = () => loadEpisodes();
+
+    loadEpisodes(forceEp);
+  }
+
+  // ==================== EPISODES ====================
+  async function loadEpisodes(forceEp) {
+    const sel = document.getElementById('arcSelect');
+    currentArc = sel.value;
+    if (!currentAnime || !currentArc) return;
+
+    const list = document.getElementById('episodeList');
+    list.innerHTML = '<div class="loading-msg">در حال بارگذاری...</div>';
+
+    const d = await api('/api/anime/' + encodeURIComponent(currentAnime.id) + '/' + encodeURIComponent(currentArc));
+    if (!d || !d.ok) { list.innerHTML = '<div class="empty">قسمتی یافت نشد</div>'; return; }
+
+    currentEpisodes = d.episodes || [];
+
+    if (!currentEpisodes.length) {
+      list.innerHTML = '<div class="empty">قسمت قابل پخشی نیست</div>';
+      return;
+    }
+
+    list.innerHTML = currentEpisodes.map((ep, i) => {
+      return '<div class="ep-item" onclick="playEpisode(' + i + ')" data-idx="' + i + '">' +
+        '<div class="ep-num">' + (ep.number || i + 1) + '</div>' +
+        '<div class="ep-title">' + esc(ep.title || 'قسمت ' + (ep.number || i + 1)) + '</div>' +
+        '<div class="ep-badges">' +
+          (ep.hasSubFa ? '<span class="ep-badge">FA</span>' : '') +
+          (ep.hasSubEn ? '<span class="ep-badge">EN</span>' : '') +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    // اگه ep مشخص شده، خودکار پخش کن
+    if (forceEp) {
+      const idx = currentEpisodes.findIndex(e => String(e.number) === String(forceEp));
+      if (idx >= 0) playEpisode(idx);
+    }
+  }
+
+  // ==================== PLAY ====================
+  async function playEpisode(idx) {
+    const ep = currentEpisodes[idx];
+    if (!ep) return;
+
+    document.querySelectorAll('.ep-item').forEach(el => el.classList.remove('active'));
+    const el = document.querySelector('[data-idx="' + idx + '"]');
+    if (el) el.classList.add('active');
+
+    document.getElementById('animeSub').textContent = 'قسمت ' + ep.number + ' — ' + (ep.title || '');
+
+    showLoading(true);
+    currentVod = ep.vod;
+
+    // بررسی وجود لوگو قبل از پخش (اختیاری — اجازه پخش را مسدود نمی‌کند)
+    const logoRes = await api('/api/player/logo-check/' + encodeURIComponent(ep.vod));
+    if (!logoRes || !logoRes.ok || !logoRes.allowed) {
+      toast(logoRes?.reason || 'لوگو برای این قسمت وجود ندارد', 'warn');
+    }
+
+    // توکن واترمارک
+    const wmRes = await api('/api/wm/init?vod=' + encodeURIComponent(ep.vod));
+    if (!wmRes || !wmRes.ok) {
+      toast('خطا در دریافت توکن واترمارک', 'error');
+      showLoading(false);
+      return;
+    }
+    currentWmToken = wmRes.token;
+
+    // پخش
+    playHls('/playlist/' + ep.vod + '?wm=' + wmRes.token);
+
+    // نمایش لوگو برای 3 ثانیه
+    if (logoRes.logoUrl) {
+      showLogoOverlay(logoRes.logoUrl);
+    }
+
+    // واترمارک مستقل — همیشه لود میشه
+    setTimeout(() => loadWatermarkTrack(), 500);
+
+    // زیرنویس خودکار
+    setTimeout(() => {
+      if (ep.hasSubFa) loadSubtitleTrack('fa');
+      else if (ep.hasSubEn) loadSubtitleTrack('en');
+    }, 1500);
+  }
+
+  function playHls(src) {
+    const video = document.getElementById('videoPlayer');
+    if (!video) return;
+
+    if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+
+    // پاک کردن track های قدیمی
+    video.querySelectorAll('track').forEach(t => t.remove());
+    subFaTrack = null;
+    subEnTrack = null;
+    wmTrack = null;
+    activeSubLang = null;
+    updateSubButtons();
+
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+
+    if (window.Hls && Hls.isSupported()) {
+      hlsInstance = new Hls({
+        enableWorker: true,
+        lowLatencyMode: true,
+        backBufferLength: 90,
+        maxBufferLength: 30,
+        maxMaxBufferLength: 120
+      });
+
+      hlsInstance.loadSource(src);
+      hlsInstance.attachMedia(video);
+
+      hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+        showLoading(false);
+        video.play().catch((err) => {
+          toast('⚠️ پخش خودکار مسدود شد — روی صفحه کلیک کنید', 'warn');
+          console.error('[HLS] play() blocked:', err);
+        });
+        toast('✅ پخش شروع شد', 'success');
+      });
+
+      hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+        if (data.fatal) {
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            toast('⚠️ خطای شبکه — تلاش مجدد', 'warn');
+            showLoading(true);
+            hlsInstance.startLoad();
+            setTimeout(() => { if (hlsInstance) showLoading(false); }, 5000);
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            toast('⚠️ خطای رسانه — بازیابی', 'warn');
+            hlsInstance.recoverMediaError();
+          } else {
+            toast('❌ خطای پخش: ' + (data.details || data.type), 'error');
+            showLoading(false);
+            hlsInstance.destroy();
+          }
+        } else {
+          console.warn('[HLS] Non-fatal error:', data.details || data.type);
+        }
+      });
+
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = src;
+      video.play().catch(() => {});
+      showLoading(false);
+    } else {
+      toast('❌ مرورگر از HLS پشتیبانی نمی‌کند', 'error');
+      showLoading(false);
+    }
+  }
+
+  // ==================== WATERMARK TRACK — مستقل از زیرنویس ====================
+  function loadWatermarkTrack() {
+    if (!currentVod || !currentWmToken) return;
+
+    const video = document.getElementById('videoPlayer');
+
+    // حذف track واترمارک قبلی
+    const oldWm = video.querySelector('track[srclang="wm"]');
+    if (oldWm) oldWm.remove();
+
+    const track = document.createElement('track');
+    track.kind = 'subtitles';
+    track.label = 'Watermark';
+    track.srclang = 'wm';
+    track.src = '/subtitle/' + currentVod + '/wm?wm=' + currentWmToken;
+    track.default = true;
+
+    video.appendChild(track);
+    wmTrack = track;
+
+    track.addEventListener('load', () => {
+      const textTracks = video.textTracks;
+      for (let i = 0; i < textTracks.length; i++) {
+        if (textTracks[i].language === 'wm') {
+          textTracks[i].mode = 'showing';
+        }
+      }
+    });
+
+    // اگه زیرنویس هم لود شده، mode رو درست نگه دار
+    setTimeout(() => {
+      const textTracks = video.textTracks;
+      for (let i = 0; i < textTracks.length; i++) {
+        if (textTracks[i].language === 'wm') {
+          textTracks[i].mode = 'showing';
+        }
+      }
+    }, 1000);
+  }
+
+  function showLogoOverlay(logoUrl) {
+    const videoWrap = document.querySelector('.video-wrap');
+    if (!videoWrap) return;
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);z-index:20;transition:opacity 0.6s;';
+    const img = document.createElement('img');
+    img.src = logoUrl;
+    img.style.cssText = 'max-width:180px;max-height:180px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.6);';
+    img.onload = () => {
+      setTimeout(() => { overlay.style.opacity = '0'; }, 2500);
+      setTimeout(() => overlay.remove(), 3200);
+    };
+    img.onerror = () => overlay.remove();
+    overlay.appendChild(img);
+    videoWrap.appendChild(overlay);
+  }
+
+  // ==================== SUBTITLE TRACK ====================
+  function loadSubtitleTrack(lang) {
+    if (!currentVod || !currentWmToken) return;
+
+    const video = document.getElementById('videoPlayer');
+
+    const existing = video.querySelector('track[srclang="' + lang + '"]');
+    if (existing) existing.remove();
+
+    const track = document.createElement('track');
+    track.kind = 'subtitles';
+    track.label = lang === 'fa' ? 'فارسی' : 'English';
+    track.srclang = lang;
+    track.src = '/subtitle/' + currentVod + '/' + lang + '?wm=' + currentWmToken;
+    track.default = true;
+
+    video.querySelectorAll('track[default]').forEach(t => {
+      if (t.srclang !== 'wm') t.removeAttribute('default');
+    });
+
+    track.default = true;
+    video.appendChild(track);
+
+    if (lang === 'fa') subFaTrack = track;
+    else subEnTrack = track;
+
+    activeSubLang = lang;
+    updateSubButtons();
+
+    track.addEventListener('load', () => {
+      const textTracks = video.textTracks;
+      for (let i = 0; i < textTracks.length; i++) {
+        if (textTracks[i].language === lang) {
+          textTracks[i].mode = 'showing';
+        } else if (textTracks[i].language !== 'wm') {
+          textTracks[i].mode = 'disabled';
+        }
+      }
+      toast('📝 زیرنویس ' + (lang === 'fa' ? 'فارسی' : 'انگلیسی') + ' فعال شد', 'success');
+    });
+  }
+
+  function toggleSub(lang) {
+    if (!currentVod) { toast('اول یک قسمت پخش کن', 'warn'); return; }
+
+    let track = lang === 'fa' ? subFaTrack : subEnTrack;
+
+    if (!track) {
+      const ep = currentEpisodes.find(e => e.vod === currentVod);
+      if (!ep) return;
+      if (lang === 'fa' && !ep.hasSubFa) { toast('زیرنویس فارسی موجود نیست', 'warn'); return; }
+      if (lang === 'en' && !ep.hasSubEn) { toast('زیرنویس انگلیسی موجود نیست', 'warn'); return; }
+      loadSubtitleTrack(lang);
+      return;
+    }
+
+    const video = document.getElementById('videoPlayer');
+    const textTracks = video.textTracks;
+    let currentTrack = null;
+
+    for (let i = 0; i < textTracks.length; i++) {
+      if (textTracks[i].language === lang) {
+        currentTrack = textTracks[i];
+        break;
+      }
+    }
+
+    if (currentTrack) {
+      if (currentTrack.mode === 'showing') {
+        currentTrack.mode = 'disabled';
+        activeSubLang = null;
+        toast('زیرنویس غیرفعال شد', 'info');
+      } else {
+        for (let i = 0; i < textTracks.length; i++) {
+          if (textTracks[i].language !== 'wm') {
+            textTracks[i].mode = 'disabled';
+          }
+        }
+        currentTrack.mode = 'showing';
+        activeSubLang = lang;
+        toast('📝 زیرنویس ' + (lang === 'fa' ? 'فارسی' : 'انگلیسی') + ' فعال شد', 'success');
+      }
+      updateSubButtons();
+    }
+  }
+
+  function toggleSubOff() {
+    const video = document.getElementById('videoPlayer');
+    const textTracks = video.textTracks;
+    for (let i = 0; i < textTracks.length; i++) {
+      if (textTracks[i].language !== 'wm') {
+        textTracks[i].mode = 'disabled';
+      }
+    }
+    activeSubLang = null;
+    updateSubButtons();
+    toast('زیرنویس خاموش شد', 'info');
+  }
+
+  function updateSubButtons() {
+    document.getElementById('btnSubFa').classList.toggle('active', activeSubLang === 'fa');
+    document.getElementById('btnSubEn').classList.toggle('active', activeSubLang === 'en');
+    document.getElementById('btnSubOff').classList.toggle('active', activeSubLang === null);
+  }
+
+  // ==================== COPY LINK ====================
+  function copyLink() {
+    if (!currentAnime || !currentArc) { toast('انیمه‌ای انتخاب نشده', 'warn'); return; }
+    const url = window.location.origin + '/player?id=' + encodeURIComponent(currentAnime.id) + '&arc=' + encodeURIComponent(currentArc);
+    navigator.clipboard.writeText(url).then(() => {
+      toast('🔗 لینک کپی شد', 'success');
+    }).catch(() => {
+      toast('خطا در کپی لینک', 'error');
+    });
+  }
+
+  // ==================== DOWNLOAD ====================
+  function downloadEpisode() {
+    if (!currentVod || !currentWmToken) { toast('اول یک قسمت پخش کن', 'warn'); return; }
+    const url = `/playlist/${currentVod}?wm=${encodeURIComponent(currentWmToken)}`;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `anime-${currentVod}.m3u8`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast('⬇️ فایل پلی‌لیست دانلود شد', 'success');
+  }
+
+  // ==================== KEYBOARD ====================
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    const video = document.getElementById('videoPlayer');
+
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (video.paused) video.play(); else video.pause();
+    } else if (e.code === 'ArrowRight') {
+      video.currentTime += 10;
+    } else if (e.code === 'ArrowLeft') {
+      video.currentTime -= 10;
+    } else if (e.code === 'KeyF') {
+      if (video.requestFullscreen) video.requestFullscreen();
+    } else if (e.code === 'KeyM') {
+      video.muted = !video.muted;
+    }
+  });
+
+  // ==================== START ====================
+  init();
+</script>
+</body>
+</html>

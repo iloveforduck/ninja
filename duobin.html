@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Duobin - دو پخش همزمان</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: rgba(17, 24, 39, 0.94);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #9333ea;
+      --ok: #20ffad;
+      --warn: #fbbf24;
+      --bad: #fb7185;
+      --border: rgba(148, 163, 184, 0.18);
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; font-family: 'Vazirmatn', Tahoma, Arial, sans-serif; }
+    body { margin: 0; color: var(--text); min-height: 100vh; background: var(--bg); }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    
+    body { 
+      margin: 0; color: var(--text); min-height: 100vh; 
+      background: 
+        radial-gradient(circle at 15% 10%, rgba(147, 51, 234, 0.14), transparent 32%),
+        radial-gradient(circle at 85% 15%, rgba(167, 139, 250, 0.15), transparent 28%),
+        linear-gradient(180deg, #0f172a, #111827 45%, #0f172a);
+    }
+    
+    header {
+      position: sticky; top: 0; z-index: 50;
+      padding: 14px 18px; 
+      background: rgba(6, 10, 16, 0.78);
+      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center;
+    }
+    header h1 { margin: 0; font-size: 22px; color: var(--accent); text-shadow: 0 0 10px rgba(34,211,238,0.3); }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .badge {
+      border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+      color: var(--muted); padding: 6px 12px; border-radius: 999px; font-size: 12px; white-space: nowrap;
+    }
+    
+    nav {
+      position: sticky; top: 74px; z-index: 40;
+      display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 18px;
+      background: rgba(7,11,17,0.72); border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+      color: var(--muted); border-radius: 12px; padding: 8px 14px;
+      cursor: pointer; font-size: 13px; transition: 0.18s;
+    }
+    .tab-btn:hover { border-color: rgba(34,211,238,0.5); color: var(--text); }
+    .tab-btn.active {
+      background: linear-gradient(90deg, rgba(34,211,238,0.2), rgba(167,139,250,0.2));
+      border-color: rgba(34,211,238,0.7); color: #fff;
+    }
+    
+    main { padding: 18px; max-width: 1400px; margin: 0 auto; }
+    .grid { display: grid; gap: 14px; }
+    .grid-2 { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--accent); }
+    .card h3 { margin: 0 0 10px; font-size: 14px; color: var(--text); }
+    
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select { 
+      width: 100%; background: rgba(7,12,20,0.82); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px;
+    }
+    input:focus, select:focus { border-color: rgba(34,211,238,0.8); box-shadow: 0 0 0 3px rgba(34,211,238,0.08); }
+    
+    button, .btn {
+      border: 1px solid var(--border); 
+      background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.03));
+      color: var(--text); border-radius: 12px; padding: 10px 14px;
+      cursor: pointer; font-size: 13px; transition: 0.18s; box-shadow: var(--shadow);
+    }
+    button:hover { transform: translateY(-1px); border-color: rgba(34,211,238,0.65); }
+    button.primary {
+      background: linear-gradient(90deg, rgba(34,211,238,0.25), rgba(59,130,246,0.25));
+      border-color: rgba(34,211,238,0.65); font-weight: 700;
+    }
+    button.danger {
+      background: linear-gradient(90deg, rgba(251,113,133,0.18), rgba(249,115,22,0.14));
+      border-color: rgba(251,113,133,0.45);
+    }
+    button.active {
+      background: rgba(34,211,238,0.18);
+      border-color: rgba(34,211,238,0.6);
+      color: #fff;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    .status {
+      white-space: pre-wrap; background: rgba(4,8,14,0.68);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; min-height: 48px; color: #dbeafe; font-size: 13px; line-height: 1.8;
+    }
+    
+    .anime-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .anime-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; cursor: pointer; transition: 0.2s;
+    }
+    .anime-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .anime-card img { width: 100%; height: 240px; object-fit: cover; background: #1a1a2e; display: block; }
+    .anime-card .info { padding: 8px 10px; }
+    .anime-card .title { font-size: 0.8rem; font-weight: 600; color: #ddd; line-height: 1.3; }
+    .anime-card .meta { font-size: 0.7rem; color: #666; margin-top: 4px; }
+    
+    .arc-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
+    .arc-tabs::-webkit-scrollbar { display: none; }
+    .arc-tab {
+      border: 1px solid var(--border); background: rgba(7,12,20,0.6);
+      color: var(--muted); border-radius: 8px; padding: 6px 12px; font-size: 0.8rem;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: 0.15s;
+    }
+    .arc-tab:hover { border-color: var(--accent); color: var(--text); }
+    .arc-tab.active {
+      background: rgba(34,211,238,0.15); border-color: rgba(34,211,238,0.6); color: #fff;
+    }
+    
+    .ep-list { display: flex; flex-direction: column; gap: 6px; max-height: 400px; overflow-y: auto; }
+    .ep-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px;
+      background: rgba(17,24,39,0.8); border-radius: 10px; border: 1px solid var(--border);
+      transition: 0.15s; cursor: pointer;
+    }
+    .ep-item:hover { border-color: var(--accent); background: rgba(34,211,238,0.08); }
+    .ep-item.active-play { border-color: var(--accent); background: rgba(34,211,238,0.18); }
+    .ep-num { 
+      background: var(--accent); color: #000; width: 32px; height: 32px; 
+      border-radius: 8px; display: flex; align-items: center; justify-content: center; 
+      font-weight: 700; font-size: 0.8rem; flex-shrink: 0;
+    }
+    .ep-info { flex: 1; min-width: 0; }
+    .ep-title { font-size: 0.82rem; color: #ccc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ep-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .pill { 
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; border: 1px solid var(--border); margin: 2px;
+      color: #cbd5e1; background: rgba(255,255,255,0.03);
+    }
+    
+    .video-container { margin-top: 20px; position: relative; }
+    video { width: 100%; max-height: 65vh; background: black; border-radius: 16px; margin-top: 10px; }
+    
+    .dual-video {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 900px) { .dual-video { grid-template-columns: 1fr; } }
+    
+    .video-slot {
+      background: #000; border-radius: 16px; border: 1px solid var(--border);
+      overflow: hidden; position: relative;
+    }
+    .video-slot video { max-height: 50vh; width: 100%; display: block; }
+    .slot-label {
+      position: absolute; top: 8px; left: 8px; z-index: 10;
+      background: rgba(0,0,0,0.6); color: var(--text); padding: 4px 8px;
+      border-radius: 6px; font-size: 0.8rem; font-weight: 600;
+    }
+    
+    .controls-row {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;
+      align-items: center;
+    }
+    .controls-row input[type="range"] { width: 200px; }
+    
+    .admin-section {
+      border: 1px solid rgba(251,113,133,0.3); background: rgba(251,113,133,0.05);
+      border-radius: 12px; padding: 12px; margin-top: 12px;
+    }
+    
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(4px); display: none; justify-content: center;
+      align-items: center; z-index: 300; padding: 20px;
+    }
+    .modal-bg.active { display: flex; }
+    .modal-box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px; max-width: 520px; width: 100%;
+      box-shadow: var(--shadow);
+    }
+    .modal-box h2 { color: var(--accent); margin: 0 0 10px; font-size: 18px; }
+    .desc-box {
+      background: rgba(4,8,14,0.6); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; color: #dbeafe; font-size: 13px; line-height: 1.8; margin: 10px 0;
+    }
+    
+    .loading { text-align: center; padding: 40px; color: #555; }
+    .empty { text-align: center; padding: 60px; color: #444; }
+    
+    #toasts { 
+      position: fixed; left: 16px; bottom: 16px; z-index: 200; 
+      display: flex; flex-direction: column; gap: 8px; max-width: 400px;
+    }
+    .toast {
+      padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border);
+      background: rgba(10,15,24,0.96); color: var(--text); box-shadow: var(--shadow);
+      font-size: 13px; animation: toastIn 0.22s ease;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🎬 Duobin - دو پخش همزمان</h1>
+      <div class="sub">پخش همزمان ویدیو با کنترل مدیر برای دو کاربر</div>
+    </div>
+    <div class="badge">Admin: <span id="adminStatus">ن_conect - کاربر</span></div>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-tab="duobin">دو پخش</button>
+    <button class="tab-btn" data-tab="library">کتابخانه</button>
+    <button class="tab-btn" data-tab="status">وضعیت</button>
+  </nav>
+
+  <main>
+    <div class="grid grid-2">
+      <!-- Left panel: Dual video players -->
+      <div class="card">
+        <h2>🎥 دو پخش</h2>
+        <div class="dual-video">
+          <div class="video-slot">
+            <div class="slot-label">بازیکن ۱</div>
+            <video id="video1" controls muted playsinline></video>
+          </div>
+          <div class="video-slot">
+            <div class="slot-label">بازیکن ۲</div>
+            <video id="video2" controls muted playsinline></video>
+          </div>
+        </div>
+        <div class="controls-row">
+          <input type="text" id="vodInput" placeholder="آدرس ویدیو (VOD)">
+          <button id="setVODBtn" class="btn primary">تنظیم ویدیو</button>
+        </div>
+        <div class="controls-row">
+          <button id="playBtn" class="btn primary">▶️ پخش</button>
+          <button id="pauseBtn" class="btn">⏸ مکث</button>
+          <input type="range" id="seekRange" min="0" max="100" value="0" step="1">
+        </div>
+        <div class="admin-section">
+          <h3>مدیریت (Admin)</h3>
+          <div class="row">
+            <input type="password" id="adminPassword" placeholder="رمز عبور (1234)">
+            <button id="adminLoginBtn" class="btn primary">ورود مدیر</button>
+            <button id="adminLogoutBtn" class="btn danger" style="display:none;">خروج</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right panel: Anime library -->
+      <div class="card">
+        <h2>📚 کتابخانه انیمه</h2>
+        <div class="anime-grid" id="animeGrid">
+          <div class="loading">در حال بارگذاری کتابخانه...</div>
+        </div>
+        <div class="card" style="margin-top:14px;">
+          <div class="arc-tabs" id="arcTabs"></div>
+          <div class="ep-list" id="epList">
+            <div class="empty">یک انیمه انتخاب کنید</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📡 وضعیت اتصال</h2>
+      <div class="status" id="wsStatus">اتصال ایجاد نشده است</div>
+      <div class="status" id="syncStatus">همگام‌سازی: غیرفعال</div>
+    </div>
+  </main>
+
+  <div class="modal-bg" id="loginModal">
+    <div class="modal-box">
+      <h2>ورود به مدیریت Duobin</h2>
+      <div class="desc-box">رمز عبور پیش‌فرض: 1234</div>
+      <input type="password" id="modalAdminPassword" placeholder="رمز عبور">
+      <div class="row" style="margin-top:14px; justify-content:flex-end;">
+        <button id="modalCloseBtn" class="btn">بستن</button>
+        <button id="modalLoginBtn" class="btn primary">ورود</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+
+  <script>
+    // === Configuration ===
+    const WS_URL = `ws://${window.location.host}/duobin/ws?session=default`;
+    const API_BASE = `http://${window.location.host}`;
+    
+    // === State ===
+    let ws = null;
+    let isAdmin = false;
+    let currentAnimeId = null;
+    let currentArcKey = null;
+    let isSeeking = false;
+    let currentState = { vod: null, currentTime: 0, playing: false, duration: 0 };
+    let currentWmToken = null;
+    let libraryData = null;
+    let authPassword = '1234';
+    let pendingVod = null;
+    
+    // === DOM Elements ===
+    const els = {
+      video1: document.getElementById('video1'),
+      video2: document.getElementById('video2'),
+      vodInput: document.getElementById('vodInput'),
+      setVODBtn: document.getElementById('setVODBtn'),
+      playBtn: document.getElementById('playBtn'),
+      pauseBtn: document.getElementById('pauseBtn'),
+      seekRange: document.getElementById('seekRange'),
+      adminLoginBtn: document.getElementById('adminLoginBtn'),
+      adminLogoutBtn: document.getElementById('adminLogoutBtn'),
+      adminPassword: document.getElementById('adminPassword'),
+      adminStatus: document.getElementById('adminStatus'),
+      wsStatus: document.getElementById('wsStatus'),
+      syncStatus: document.getElementById('syncStatus'),
+      animeGrid: document.getElementById('animeGrid'),
+      arcTabs: document.getElementById('arcTabs'),
+      epList: document.getElementById('epList'),
+      loginModal: document.getElementById('loginModal'),
+      modalLoginBtn: document.getElementById('modalLoginBtn'),
+      modalCloseBtn: document.getElementById('modalCloseBtn'),
+      modalAdminPassword: document.getElementById('modalAdminPassword'),
+    };
+    
+    // === Utilities ===
+    function toast(msg, type = 'info') {
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.style.borderColor = type === 'ok' ? 'rgba(34,211,238,0.6)' : type === 'bad' ? 'rgba(251,113,133,0.6)' : 'var(--border)';
+      t.textContent = msg;
+      document.getElementById('toasts').appendChild(t);
+      setTimeout(() => t.remove(), 3000);
+    }
+    
+    function setAdminUI(admin) {
+      isAdmin = admin;
+      els.adminStatus.textContent = admin ? 'متصل - مدیر' : 'ن_connect - کاربر';
+      els.adminStatus.style.color = admin ? '#20ffad' : '#93a4bd';
+      els.adminLoginBtn.style.display = admin ? 'none' : 'inline-block';
+      els.adminLogoutBtn.style.display = admin ? 'inline-block' : 'none';
+      els.playBtn.disabled = false;
+      els.pauseBtn.disabled = false;
+      els.setVODBtn.disabled = !admin;
+      els.vodInput.disabled = !admin;
+      els.seekRange.disabled = !admin;
+    }
+    
+    // === WebSocket Connection ===
+    function connectWS() {
+      if (ws) { ws.close(); ws = null; }
+      ws = new WebSocket(WS_URL);
+      
+      ws.onopen = () => {
+        document.getElementById('wsStatus').textContent = 'اتصال برقرار شد';
+        document.getElementById('wsStatus').style.color = '#20ffad';
+        sendWS({ type: 'auth', password: authPassword });
+      };
+      
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          handleWSMessage(msg);
+        } catch (e) {
+          console.error('[DUOBIN] Parse error:', e);
+        }
+      };
+      
+      ws.onclose = () => {
+        document.getElementById('wsStatus').textContent = 'اتصال قطع شد - در حال تجدید اتصال...';
+        document.getElementById('wsStatus').style.color = '#fb7185';
+        setTimeout(connectWS, 3000);
+      };
+      
+      ws.onerror = (e) => {
+        console.error('[DUOBIN] WS error:', e);
+        document.getElementById('wsStatus').textContent = 'خطا در اتصال';
+        document.getElementById('wsStatus').style.color = '#fb7185';
+      };
+    }
+    
+    function sendWS(msg) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(msg));
+      }
+    }
+    
+    function handleWSMessage(msg) {
+      switch (msg.type) {
+        case 'auth_ok':
+          setAdminUI(msg.admin);
+          currentState = msg.state || currentState;
+          updateUIFromState();
+          toast(msg.admin ? 'مدیر احراز هویت شد' : 'کاربر عادی متصل شد', msg.admin ? 'ok' : 'info');
+          break;
+          
+        case 'state_update':
+          currentState = msg.state;
+          updateUIFromState();
+          break;
+          
+        case 'time_update':
+          currentState.currentTime = msg.currentTime;
+          currentState.duration = msg.duration;
+          updateSeekSlider();
+          break;
+          
+        case 'error':
+          toast(msg.message || 'خطا', 'bad');
+          break;
+          
+        case 'pong':
+          break;
+      }
+    }
+    
+    function updateUIFromState() {
+      if (currentState.vod && currentWmToken) {
+        const src = `${API_BASE}/playlist/${encodeURIComponent(currentState.vod)}?wm=${currentWmToken}`;
+        if (els.video1.src !== src) els.video1.src = src;
+        if (els.video2.src !== src) els.video2.src = src;
+      }
+      
+      if (currentState.playing) {
+        els.video1.play().catch(() => {});
+        els.video2.play().catch(() => {});
+      } else {
+        els.video1.pause();
+        els.video2.pause();
+      }
+      
+      if (!isSeeking) {
+        els.video1.currentTime = currentState.currentTime;
+        els.video2.currentTime = currentState.currentTime;
+      }
+      
+      updateSeekSlider();
+      els.vodInput.value = currentState.vod || '';
+    }
+    
+    function updateSeekSlider() {
+      if (currentState.duration > 0) {
+        const pct = (currentState.currentTime / currentState.duration) * 100;
+        els.seekRange.value = pct;
+        els.seekRange.max = 100;
+      }
+    }
+    
+    // === Controls ===
+    async function setVOD(vod) {
+      if (!vod) { toast('آدرس ویدیو را وارد کنید', 'bad'); return; }
+      
+      // Get watermark token first
+      try {
+        const r = await fetch(`${API_BASE}/api/wm/init?vod=${encodeURIComponent(vod)}`);
+        const d = await r.json();
+        if (!d.ok) {
+          toast('خطا در دریافت توکن واترمارک: ' + (d.error || ''), 'bad');
+          return;
+        }
+        currentWmToken = d.token;
+        toast('توکن واترمارک دریافت شد', 'ok');
+      } catch (e) {
+        toast('خطا در اتصال به سرور واترمارک', 'bad');
+        return;
+      }
+      
+      pendingVod = vod;
+      sendWS({ type: 'set_vod', vod });
+    }
+    
+    function loadSubtitle(vod, lang) {
+      const subUrl = `${API_BASE}/subtitle/${encodeURIComponent(vod)}/${lang}`;
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.srclang = lang;
+      track.label = lang === 'fa' ? 'فارسی' : 'انگلیسی';
+      track.src = subUrl;
+      track.mode = 'hidden';
+      
+      [els.video1, els.video2].forEach(v => {
+        const existing = v.querySelector(`track[srclang="${lang}"]`);
+        if (existing) v.removeChild(existing);
+        v.appendChild(track.cloneNode(true));
+      });
+    }
+    
+    els.setVODBtn.onclick = () => setVOD(els.vodInput.value.trim());
+    
+    els.playBtn.onclick = () => {
+      sendWS({ type: 'play', currentTime: els.video1.currentTime });
+    };
+    
+    els.pauseBtn.onclick = () => {
+      sendWS({ type: 'pause', currentTime: els.video1.currentTime });
+    };
+    
+    els.seekRange.oninput = (e) => {
+      isSeeking = true;
+      const pct = parseFloat(e.target.value);
+      const time = (pct / 100) * currentState.duration;
+      els.video1.currentTime = time;
+      els.video2.currentTime = time;
+    };
+    
+    els.seekRange.onchange = (e) => {
+      isSeeking = false;
+      sendWS({ type: 'seek', currentTime: els.video1.currentTime, playing: currentState.playing });
+    };
+    
+    [els.video1, els.video2].forEach(v => {
+      v.ontimeupdate = () => {
+        if (!isAdmin) {
+          currentState.currentTime = v.currentTime;
+          currentState.duration = v.duration || 0;
+          updateSeekSlider();
+        }
+      };
+      v.onerror = () => {
+        console.error('[DUOBIN] Video error:', v.error);
+        toast('خطا در بارگذاری ویدیو', 'bad');
+      };
+    });
+    
+    els.adminLoginBtn.onclick = () => {
+      const pwd = els.adminPassword.value.trim();
+      if (!pwd) { toast('رمز عبور را وارد کنید', 'bad'); return; }
+      authPassword = pwd;
+      sendWS({ type: 'auth', password: pwd });
+    };
+    
+    els.adminLogoutBtn.onclick = () => {
+      sendWS({ type: 'auth', password: '' });
+      setAdminUI(false);
+      els.adminPassword.value = '';
+      toast('خروج از حالت مدیر');
+    };
+    
+    // Modal login
+    els.modalLoginBtn.onclick = () => {
+      const pwd = els.modalAdminPassword.value.trim();
+      if (!pwd) { toast('رمز عبور را وارد کنید', 'bad'); return; }
+      authPassword = pwd;
+      sendWS({ type: 'auth', password: pwd });
+      els.loginModal.classList.remove('active');
+    };
+    
+    els.modalCloseBtn.onclick = () => {
+      els.loginModal.classList.remove('active');
+    };
+    
+    // === Library Loading ===
+    async function loadLibrary() {
+      try {
+        const r = await fetch(`${API_BASE}/api/anime`);
+        const d = await r.json();
+        if (d.ok && d.anime) {
+          libraryData = d.anime;
+          renderAnimeGrid(d.anime);
+          toast(`کتابخانه بارگذاری شد: ${d.total} انیمه`, 'ok');
+        }
+      } catch (e) {
+        els.animeGrid.innerHTML = '<div class="empty">خطا در بارگذاری کتابخانه</div>';
+        toast('خطا در اتصال به سرور', 'bad');
+      }
+    }
+    
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    
+    function renderAnimeGrid(animeList) {
+      els.animeGrid.innerHTML = '';
+      for (const [id, anime] of Object.entries(animeList)) {
+        const card = document.createElement('div');
+        card.className = 'anime-card';
+        card.innerHTML = `
+          <img src="${esc(anime.poster || '')}" alt="${esc(anime.title)}" 
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+          <div style="display:none; align-items:center; justify-content:center; width:100%; height:240px; background:#1a1a2e; color:#666; font-size:0.8rem;">بدون پوستر</div>
+          <div class="info">
+            <div class="title">${esc(anime.title)}</div>
+            <div class="meta">${Object.keys(anime.arcs).length} فصل</div>
+          </div>
+        `;
+        card.onclick = () => loadAnime(id, anime);
+        els.animeGrid.appendChild(card);
+      }
+    }
+    
+    async function loadAnime(animeId, anime) {
+      currentAnimeId = animeId;
+      currentArcKey = null;
+      els.arcTabs.innerHTML = '';
+      els.epList.innerHTML = '<div class="loading">در حال بارگذاری بخش‌ها...</div>';
+      
+      const arcs = Object.entries(anime.arcs || {});
+      if (!arcs.length) {
+        els.epList.innerHTML = '<div class="empty">بخش‌ای یافت نشد</div>';
+        return;
+      }
+      
+      for (const [arcKey, arc] of arcs) {
+        const tab = document.createElement('button');
+        tab.className = 'arc-tab' + (arcs.length === 1 ? ' active' : '');
+        tab.textContent = `${esc(arc.title || arcKey)} (${arc.episodes || 0} قسمت)`;
+        tab.onclick = () => loadArc(animeId, arcKey, anime.title);
+        els.arcTabs.appendChild(tab);
+      }
+      
+      loadArc(animeId, arcs[0][0], anime.title);
+    }
+    
+    async function loadArc(animeId, arcKey, animeTitle) {
+      currentArcKey = arcKey;
+      
+      Array.from(els.arcTabs.children).forEach((el, i) => {
+        el.classList.toggle('active', el.textContent.startsWith(esc((libraryData[animeId].arcs[Object.keys(libraryData[animeId].arcs)[i]].title || Object.keys(libraryData[animeId].arcs)[i]))));
+      });
+      
+      els.epList.innerHTML = '<div class="loading">در حال بارگذاری قسمت‌ها...</div>';
+      
+      try {
+        const r = await fetch(`${API_BASE}/api/anime/${encodeURIComponent(animeId)}/${encodeURIComponent(arcKey)}`);
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || 'Unknown error');
+        renderEpList(d.episodes, animeTitle, d.arcTitle || arcKey);
+      } catch (e) {
+        els.epList.innerHTML = '<div class="empty">خطا در بارگذاری قسمت‌ها</div>';
+        toast('خطا در بارگذاری قسمت‌ها', 'bad');
+      }
+    }
+    
+    function renderEpList(episodes, animeTitle, arcTitle) {
+      els.epList.innerHTML = '';
+      if (!episodes || !episodes.length) {
+        els.epList.innerHTML = '<div class="empty">قسمتی قابل پخش وجود ندارد</div>';
+        return;
+      }
+      
+      for (const ep of episodes) {
+        const item = document.createElement('div');
+        item.className = 'ep-item';
+        item.innerHTML = `
+          <span class="ep-num">${esc(ep.number || ep.key)}</span>
+          <div class="ep-info">
+            <div class="ep-title">${esc(ep.title || `قسمت ${ep.key}`)}</div>
+            <div class="ep-meta">${esc(animeTitle)} • ${esc(arcTitle || '')}</div>
+          </div>
+        `;
+        item.onclick = () => {
+          document.querySelectorAll('.ep-item').forEach(el => el.classList.remove('active-play'));
+          item.classList.add('active-play');
+          setVOD(ep.vod);
+          if (ep.hasSubFa) loadSubtitle(ep.vod, 'fa');
+          if (ep.hasSubEn) loadSubtitle(ep.vod, 'en');
+          toast(`قسمت ${ep.number || ep.key} تنظیم شد`);
+        };
+        els.epList.appendChild(item);
+      }
+    }
+    
+    // === Initialize ===
+    connectWS();
+    loadLibrary();
+    
+    // Heartbeat
+    setInterval(() => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'ping' }));
+      }
+    }, 30000);
+  </script>
+</body>
+</html>

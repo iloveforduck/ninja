@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  anime-unit1:
+    build: .
+    container_name: anime-unit1
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - KEY_ENC_SECRET=${KEY_ENC_SECRET:-}
+      - SYNC_SECRET=${SYNC_SECRET:-}
+      - SYNC_WEBHOOK=${SYNC_WEBHOOK:-https://api.anime-ninja.com/webhooks/unit2}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-duck1175}
+      - NODE_ENV=production
+    volumes:
+      - ./library.json:/app/library.json
+      - ./SP.json:/app/SP.json
+    restart: unless-stopped
+    command: ["node", "server.js"]
+
+  anime-unit2:
+    build: .
+    container_name: anime-unit2
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - UNIT1=http://anime-unit1:3000
+      - KEY_ENC_SECRET=${KEY_ENC_SECRET:-}
+      - SYNC_SECRET=${SYNC_SECRET:-}
+      - SYNC_WEBHOOK=${SYNC_WEBHOOK:-https://api.anime-ninja.com/webhooks/unit2}
+      - DUOBIN_ADMIN_PASSWORD=1234
+      - NODE_ENV=production
+    volumes:
+      - ./library.json:/app/library.json
+      - ./SP.json:/app/SP.json
+    depends_on:
+      - anime-unit1
+    restart: unless-stopped
+    command: ["node", "server2.js"]

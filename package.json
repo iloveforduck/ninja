@@ -1,0 +1,16 @@
+{
+  "name": "anime-worker-v42",
+  "version": "42.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "unit2": "node server2.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "node-fetch": "^3.3.2",
+    "sharp": "^0.35.3",
+    "ws": "^8.22.1"
+  }
+}

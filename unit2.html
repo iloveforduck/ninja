@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANIME xyz — Stream Gateway</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: rgba(17, 24, 39, 0.94);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #9333ea;
+    --accent2: #a78bfa;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #fb7185;
+    --border: rgba(148, 163, 184, 0.18);
+    --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; font-family: 'Vazirmatn', Tahoma, Arial, sans-serif; }
+  body {
+    margin: 0; color: var(--text); min-height: 100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(147, 51, 234, 0.14), transparent 32%),
+      radial-gradient(circle at 85% 15%, rgba(167, 139, 250, 0.15), transparent 28%),
+      linear-gradient(180deg, #0f172a, #111827 45%, #0f172a);
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #444; }
+
+  header {
+    position: sticky; top: 0; z-index: 50;
+    padding: 14px 18px; backdrop-filter: blur(16px);
+    background: rgba(6, 10, 16, 0.78);
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center;
+  }
+  header h1 { margin: 0; font-size: 22px; color: var(--accent); text-shadow: 0 0 10px rgba(34,211,238,0.3); }
+  header .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .badge {
+    border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+    color: var(--muted); padding: 6px 12px; border-radius: 999px; font-size: 12px; white-space: nowrap;
+  }
+
+  nav {
+    position: sticky; top: 74px; z-index: 40;
+    display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 18px;
+    backdrop-filter: blur(14px); background: rgba(7,11,17,0.72);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+    color: var(--muted); border-radius: 12px; padding: 8px 14px;
+    cursor: pointer; font-size: 13px; transition: 0.18s;
+  }
+  .tab-btn:hover { border-color: rgba(34,211,238,0.5); color: var(--text); }
+  .tab-btn.active {
+    background: linear-gradient(90deg, rgba(34,211,238,0.2), rgba(167,139,250,0.2));
+    border-color: rgba(34,211,238,0.7); color: #fff;
+  }
+
+  main { padding: 18px; max-width: 1400px; margin: 0 auto; }
+  .tab { display: none; animation: fade 0.22s ease; }
+  .tab.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .grid { display: grid; gap: 14px; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  @media(max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+    box-shadow: var(--shadow); backdrop-filter: blur(10px);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--accent); }
+
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input, select {
+    width: 100%; background: rgba(7,12,20,0.82); color: var(--text);
+    border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; outline: none;
+  }
+  input:focus { border-color: rgba(34,211,238,0.8); box-shadow: 0 0 0 3px rgba(34,211,238,0.08); }
+
+  button, .btn {
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.03));
+    color: var(--text); border-radius: 12px; padding: 10px 14px;
+    cursor: pointer; font-size: 13px; transition: 0.18s; box-shadow: var(--shadow);
+  }
+  button:hover { transform: translateY(-1px); border-color: rgba(34,211,238,0.65); }
+  button.primary {
+    background: linear-gradient(90deg, rgba(34,211,238,0.25), rgba(59,130,246,0.25));
+    border-color: rgba(34,211,238,0.65); font-weight: 700;
+  }
+  button.danger {
+    background: linear-gradient(90deg, rgba(251,113,133,0.18), rgba(249,115,22,0.14));
+    border-color: rgba(251,113,133,0.45);
+  }
+  button.active {
+    background: rgba(34,211,238,0.18);
+    border-color: rgba(34,211,238,0.6);
+    color: #fff;
+  }
+
+  .status {
+    white-space: pre-wrap; background: rgba(4,8,14,0.68);
+    border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px; min-height: 48px; color: #dbeafe; font-size: 13px; line-height: 1.8;
+  }
+
+  .anime-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px;
+  }
+  .anime-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; cursor: pointer; transition: 0.2s;
+  }
+  .anime-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .anime-card img { width: 100%; height: 240px; object-fit: cover; background: #1a1a2e; display: block; }
+  .anime-card .info { padding: 8px 10px; }
+  .anime-card .title { font-size: 0.8rem; font-weight: 600; color: #ddd; margin-bottom: 4px; }
+  .anime-card .meta { font-size: 0.7rem; color: #666; }
+
+  .ep-list { display: flex; flex-direction: column; gap: 6px; max-height: 400px; overflow-y: auto; }
+  .ep-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px;
+    background: rgba(17,24,39,0.8); border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--border); transition: 0.15s;
+  }
+  .ep-item:hover { border-color: var(--accent); background: rgba(34,211,238,0.08); }
+  .ep-num {
+    background: var(--accent); color: #000; width: 32px; height: 32px;
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.8rem; flex-shrink: 0;
+  }
+  .ep-title { flex: 1; font-size: 0.82rem; color: #ccc; }
+
+  .pill {
+    display: inline-block; padding: 3px 9px; border-radius: 999px;
+    font-size: 11px; border: 1px solid var(--border); margin: 2px;
+    color: #cbd5e1; background: rgba(255,255,255,0.03);
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(4px); display: none; justify-content: center;
+    align-items: flex-start; z-index: 300; padding: 30px 16px; overflow-y: auto;
+  }
+  .modal-bg.active { display: flex; }
+  .modal-box {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px; max-width: 680px; width: 100%;
+    box-shadow: var(--shadow); margin-bottom: 30px;
+  }
+  .modal-box h2 { color: var(--accent); margin: 0 0 14px; font-size: 18px; }
+  .desc-box {
+    background: rgba(4,8,14,0.6); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; color: #dbeafe; font-size: 13px; line-height: 1.8; margin: 10px 0;
+  }
+  .meta-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+  .spoiler-block {
+    background: rgba(4,8,14,0.6); border: 1px solid rgba(251,191,36,0.2);
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 6px;
+  }
+  .spoiler-block summary { cursor: pointer; color: var(--warn); font-size: 13px; font-weight: 600; }
+  .spoiler-block p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+
+  .loading { text-align: center; padding: 40px; color: #555; }
+  .empty { text-align: center; padding: 60px; color: #444; }
+
+  #toasts {
+    position: fixed; left: 16px; bottom: 16px; z-index: 200;
+    display: flex; flex-direction: column; gap: 8px; max-width: 400px;
+  }
+  .toast {
+    padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border);
+    background: rgba(10,15,24,0.96); color: var(--text); box-shadow: var(--shadow);
+    font-size: 13px; animation: toastIn 0.22s ease; backdrop-filter: blur(10px);
+  }
+  .toast.success { border-color: rgba(52,211,153,0.5); }
+  .toast.error { border-color: rgba(251,113,133,0.55); }
+  .toast.warn { border-color: rgba(251,191,36,0.5); }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+<script>window.__DOMAINS__={"MAIN":"anime-ninja.com","WWW":"www.anime-ninja.com","WATCH":"watch.anime-ninja.com","VOD":"vod.anime-ninja.com","ALL":["anime-ninja.com","www.anime-ninja.com","watch.anime-ninja.com","vod.anime-ninja.com"]};</script>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🎬 ANIME xyz</h1>
+    <div class="sub">Stream Gateway — vod.anime-ninja.com</div>
+  </div>
+  <div class="row">
+    <span id="topStats" class="badge">...</span>
+    <button onclick="loadAnimeList()">🔄 رفرش</button>
+  </div>
+</header>
+
+<nav>
+  <button class="tab-btn active" onclick="showTab('browse', this)">📚 انیمه‌ها</button>
+  <button class="tab-btn" onclick="showTab('player', this)">▶️ پلیر</button>
+  <button class="tab-btn" onclick="showTab('metadata', this)">📝 متادیتا</button>
+  <button class="tab-btn" onclick="showTab('debug', this)">🔧 دیباگ</button>
+</nav>
+
+<main>
+
+<!-- BROWSE -->
+<section id="tab-browse" class="tab active">
+  <input id="searchInput" placeholder="🔍 جستجوی انیمه..." oninput="filterAnime()" style="margin-bottom: 16px;">
+  <div id="animeGrid" class="anime-grid"><div class="loading">در حال بارگذاری...</div></div>
+</section>
+
+<!-- PLAYER -->
+<section id="tab-player" class="tab">
+  <div class="card">
+    <h2>▶️ پلیر</h2>
+    <div class="row" style="margin-bottom: 12px;">
+      <input id="manualVod" placeholder="VOD ID" style="max-width: 400px;">
+      <button class="primary" onclick="playManual()">پخش</button>
+    </div>
+    <video id="videoPlayer" controls></video>
+    <div class="row" style="margin-top:10px;">
+      <button class="btn" id="btnSubFa" onclick="toggleSub('fa')">📝 زیرنویس فارسی</button>
+      <button class="btn" id="btnSubEn" onclick="toggleSub('en')">📝 زیرنویس انگلیسی</button>
+      <button class="btn" id="btnSubOff" onclick="toggleSubOff()">🚫 بدون زیرنویس</button>
+    </div>
+    <div id="playerInfo" class="status" style="margin-top: 10px;">یک انیمه انتخاب کنید یا VOD ID وارد کنید</div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <h2>📋 قسمت‌ها</h2>
+      <div id="episodeList" class="ep-list"><div class="empty">انیمی انتخاب نشده</div></div>
+    </div>
+    <div class="card">
+      <h2>📝 اطلاعات</h2>
+      <div id="animeInfo" class="status">—</div>
+    </div>
+  </div>
+</section>
+
+<!-- METADATA -->
+<section id="tab-metadata" class="tab">
+  <input id="metaSearch" placeholder="🔍 جستجوی متادیتا..." oninput="filterMeta()" style="margin-bottom: 16px;">
+  <div id="metaGrid" class="anime-grid"><div class="loading">در حال بارگذاری متادیتا...</div></div>
+</section>
+
+<!-- DEBUG -->
+<section id="tab-debug" class="tab">
+  <div class="card">
+    <h2>🔧 دیباگ پلی‌لیست</h2>
+    <div class="row" style="margin-bottom: 10px;">
+      <input id="debugVod" placeholder="VOD ID" style="max-width: 400px;">
+      <button class="primary" onclick="debugPlaylist()">نمایش پلی‌لیست خام + کلیدها</button>
+    </div>
+    <pre id="debugOutput" style="background: rgba(4,8,14,0.68); border: 1px solid var(--border); border-radius: 12px; padding: 14px; overflow: auto; max-height: 500px; font-size: 12px; color: #999; white-space: pre-wrap; display: none;"></pre>
+  </div>
+</section>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box" id="modalContent"></div>
+</div>
+
+<div id="toasts"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+  let allAnime = [];
+  let allMeta = [];
+  let currentAnime = null;
+  let currentEpisodes = [];
+  let currentVod = null;
+
+  // ==================== UTILS ====================
+  function toast(msg, type = 'info') {
+    const box = document.getElementById('toasts');
+    const t = document.createElement('div');
+    t.className = 'toast ' + type;
+    t.textContent = msg;
+    box.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(-14px)'; setTimeout(() => t.remove(), 300); }, 4000);
+  }
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  async function api(path) {
+    try {
+      const r = await fetch(path);
+      if (!r.ok) return { ok: false, status: r.status };
+      const ct = r.headers.get('content-type') || '';
+      if (ct.includes('json')) return await r.json();
+      return { ok: true, status: r.status };
+    } catch (e) { return { ok: false, error: e.message }; }
+  }
+
+  function showTab(name, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if (btn) btn.classList.add('active');
+    if (name === 'metadata') loadMetadata();
+  }
+
+  // ==================== BROWSE ====================
+  async function loadAnimeList() {
+    const grid = document.getElementById('animeGrid');
+    grid.innerHTML = '<div class="loading">در حال بارگذاری...</div>';
+
+    const d = await api('/api/anime');
+    if (!d || !d.ok) { grid.innerHTML = '<div class="empty">خطا در بارگذاری</div>'; return; }
+
+    allAnime = d.anime || [];
+
+    // top stats
+    const stats = await api('/api/library');
+    if (stats?.ok) {
+      document.getElementById('topStats').textContent =
+        `${stats.stats.anime} انیمه • ${stats.stats.episodes} قسمت • ${stats.stats.playable} قابل پخش`;
+    }
+
+    renderAnimeGrid();
+  }
+
+  function renderAnimeGrid() {
+    const grid = document.getElementById('animeGrid');
+    const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+    let filtered = allAnime;
+    if (q) filtered = allAnime.filter(a => (a.title || '').toLowerCase().includes(q));
+
+    if (!filtered.length) { grid.innerHTML = '<div class="empty">نتیجه‌ای نیست</div>'; return; }
+
+    grid.innerHTML = filtered.map(a => {
+      const totalEps = Object.values(a.arcs || {}).reduce((s, arc) => s + arc.episodes, 0);
+      return `<div class="anime-card" onclick="openAnime('${a.id}')">
+        ${a.poster ? `<img src="${a.poster}" loading="lazy" onerror="this.style.display='none'">` : `<div style="height:240px;background:#1a1a2e;display:flex;align-items:center;justify-content:center;color:#333">بدون پوستر</div>`}
+        <div class="info">
+          <div class="title">${esc(a.title)}</div>
+          <div class="meta">🎬 ${totalEps} قسمت</div>
+          ${a.year ? `<div class="meta">📅 ${a.year}</div>` : ''}
+          ${a.categories && a.categories.length ? `<div class="meta">${a.categories.slice(0,2).map(c => esc(c)).join(' • ')}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function filterAnime() { renderAnimeGrid(); }
+
+  // ==================== ANIME DETAIL ====================
+  async function openAnime(animeId) {
+    currentAnime = allAnime.find(a => a.id === animeId);
+    if (!currentAnime) return;
+
+    const arcKeys = Object.keys(currentAnime.arcs || {});
+    if (!arcKeys.length) return;
+
+    // رفتن به صفحه پلیر یونیت ۲
+    window.location.href = `/player?id=${encodeURIComponent(animeId)}&arc=${encodeURIComponent(arcKeys[0])}`;
+  }
+
+  async function loadEpisodes(animeId, arcKey) {
+    const list = document.getElementById('episodeList');
+    list.innerHTML = '<div class="loading">در حال بارگذاری...</div>';
+
+    const d = await api(`/api/anime/${encodeURIComponent(animeId)}/${encodeURIComponent(arcKey)}`);
+    if (!d || !d.ok) { list.innerHTML = '<div class="empty">قسمتی یافت نشد</div>'; return; }
+
+    if (!d.episodes.length) { list.innerHTML = '<div class="empty">قسمت قابل پخشی نیست</div>'; return; }
+
+    currentEpisodes = d.episodes;
+
+    list.innerHTML = d.episodes.map(ep => `
+      <div class="ep-item">
+        <div class="ep-num">${ep.number}</div>
+        <div class="ep-title">${esc(ep.title || 'قسمت ' + ep.number)}</div>
+        <span class="pill">${ep.keysCount}🔑</span>
+        ${ep.hasSubFa ? '<span class="pill">FA</span>' : ''}
+        ${ep.hasSubEn ? '<span class="pill">EN</span>' : ''}
+      </div>
+    `).join('');
+  }
+
+  // ==================== PLAYER VARIABLES ====================
+  let hlsInstance = null;
+  let currentWmToken = null;
+  let subFaTrack = null;
+  let subEnTrack = null;
+  let activeSubLang = null;
+
+  // ==================== PLAYER ====================
+  async function playEpisode(vod, epNum, epTitle) {
+    document.getElementById('playerInfo').textContent = `در حال آماده‌سازی: قسمت ${epNum} — ${epTitle}`;
+
+    currentVod = vod;
+
+    // مرحله ۱: دریافت توکن واترمارک
+    const wmRes = await api(`/api/wm/init?vod=${encodeURIComponent(vod)}`);
+    if (!wmRes || !wmRes.ok) {
+      toast('خطا در دریافت توکن واترمارک', 'error');
+      document.getElementById('playerInfo').textContent = 'خطا: توکن واترمارک دریافت نشد';
+      return;
+    }
+
+    currentWmToken = wmRes.token;
+    document.getElementById('playerInfo').textContent = `✅ توکن دریافت شد — در حال پخش: قسمت ${epNum}`;
+
+    // مرحله ۲: پخش با توکن
+    playHls(`/playlist/${vod}?wm=${wmRes.token}`);
+
+    // زیرنویس خودکار
+    setTimeout(() => {
+      const ep = currentEpisodes.find(e => e.vod === vod);
+      if (ep?.hasSubFa) loadSubtitleTrack('fa');
+      else if (ep?.hasSubEn) loadSubtitleTrack('en');
+    }, 1500);
+  }
+
+  function playManual() {
+    const vod = document.getElementById('manualVod').value.trim();
+    if (!vod) { toast('VOD ID لازم است', 'warn'); return; }
+    playEpisode(vod, '?', '');
+  }
+
+  function playHls(src) {
+    const video = document.getElementById('videoPlayer');
+    if (!video) return;
+
+    // پاک کردن قبلی
+    if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+    video.querySelectorAll('track').forEach(t => t.remove());
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+
+    if (window.Hls && Hls.isSupported()) {
+      hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 60 });
+
+      hlsInstance.loadSource(src);
+      hlsInstance.attachMedia(video);
+
+      hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+        video.play().catch(() => {});
+        document.getElementById('playerInfo').textContent = '✅ در حال پخش';
+      });
+
+      hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+        if (!data.fatal) return;
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+          document.getElementById('playerInfo').textContent = '⚠️ Network error — retry';
+          hlsInstance.startLoad();
+        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+          document.getElementById('playerInfo').textContent = '⚠️ Media error — recovering';
+          hlsInstance.recoverMediaError();
+        } else {
+          document.getElementById('playerInfo').textContent = '❌ Fatal: ' + JSON.stringify(data.details || data.type);
+          hlsInstance.destroy();
+        }
+      });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = src;
+      video.play().catch(() => {});
+      document.getElementById('playerInfo').textContent = '✅ Native HLS';
+    } else {
+      document.getElementById('playerInfo').textContent = '❌ HLS پشتیبانی نمیشه';
+    }
+  }
+
+  // ==================== SUBTITLES ====================
+  function loadSubtitleTrack(lang) {
+    if (!currentVod || !currentWmToken) return;
+
+    const video = document.getElementById('videoPlayer');
+
+    const existing = video.querySelector('track[srclang="' + lang + '"]');
+    if (existing) existing.remove();
+
+    const track = document.createElement('track');
+    track.kind = 'subtitles';
+    track.label = lang === 'fa' ? 'فارسی' : 'English';
+    track.srclang = lang;
+    track.src = '/subtitle/' + currentVod + '/' + lang + '?wm=' + currentWmToken;
+    track.default = true;
+
+    video.querySelectorAll('track[default]').forEach(t => {
+      if (t.srclang !== 'wm') t.removeAttribute('default');
+    });
+
+    track.default = true;
+    video.appendChild(track);
+
+    if (lang === 'fa') subFaTrack = track;
+    else subEnTrack = track;
+
+    activeSubLang = lang;
+    updateSubButtons();
+
+    track.addEventListener('load', () => {
+      const textTracks = video.textTracks;
+      for (let i = 0; i < textTracks.length; i++) {
+        if (textTracks[i].language === lang) {
+          textTracks[i].mode = 'showing';
+        } else if (textTracks[i].language !== 'wm') {
+          textTracks[i].mode = 'disabled';
+        }
+      }
+      toast('📝 زیرنویس ' + (lang === 'fa' ? 'فارسی' : 'انگلیسی') + ' فعال شد', 'success');
+    });
+  }
+
+  function toggleSub(lang) {
+    if (!currentVod) { toast('اول یک قسمت پخش کن', 'warn'); return; }
+
+    let track = lang === 'fa' ? subFaTrack : subEnTrack;
+
+    if (!track) {
+      const ep = currentEpisodes.find(e => e.vod === currentVod);
+      if (!ep) return;
+      if (lang === 'fa' && !ep.hasSubFa) { toast('زیرنویس فارسی موجود نیست', 'warn'); return; }
+      if (lang === 'en' && !ep.hasSubEn) { toast('زیرنویس انگلیسی موجود نیست', 'warn'); return; }
+      loadSubtitleTrack(lang);
+      return;
+    }
+
+    const video = document.getElementById('videoPlayer');
+    const textTracks = video.textTracks;
+    let currentTrack = null;
+
+    for (let i = 0; i < textTracks.length; i++) {
+      if (textTracks[i].language === lang) {
+        currentTrack = textTracks[i];
+        break;
+      }
+    }
+
+    if (currentTrack) {
+      if (currentTrack.mode === 'showing') {
+        currentTrack.mode = 'disabled';
+        activeSubLang = null;
+        toast('زیرنویس غیرفعال شد', 'info');
+      } else {
+        for (let i = 0; i < textTracks.length; i++) {
+          if (textTracks[i].language !== 'wm') {
+            textTracks[i].mode = 'disabled';
+          }
+        }
+        currentTrack.mode = 'showing';
+        activeSubLang = lang;
+        toast('📝 زیرنویس ' + (lang === 'fa' ? 'فارسی' : 'انگلیسی') + ' فعال شد', 'success');
+      }
+      updateSubButtons();
+    }
+  }
+
+  function toggleSubOff() {
+    const video = document.getElementById('videoPlayer');
+    const textTracks = video.textTracks;
+    for (let i = 0; i < textTracks.length; i++) {
+      if (textTracks[i].language !== 'wm') {
+        textTracks[i].mode = 'disabled';
+      }
+    }
+    activeSubLang = null;
+    updateSubButtons();
+    toast('زیرنویس خاموش شد', 'info');
+  }
+
+  function updateSubButtons() {
+    document.getElementById('btnSubFa').classList.toggle('active', activeSubLang === 'fa');
+    document.getElementById('btnSubEn').classList.toggle('active', activeSubLang === 'en');
+    document.getElementById('btnSubOff').classList.toggle('active', activeSubLang === null);
+  }
+
+  // ==================== METADATA ====================
+  async function loadMetadata() {
+    const grid = document.getElementById('metaGrid');
+    grid.innerHTML = '<div class="loading">در حال بارگذاری متادیتا...</div>';
+
+    const d = await api('/api/meta?limit=500');
+    if (!d || !d.ok) { grid.innerHTML = '<div class="empty">متادیتایی نیست</div>'; return; }
+
+    allMeta = d.anime || [];
+    renderMetaGrid();
+  }
+
+  function renderMetaGrid() {
+    const grid = document.getElementById('metaGrid');
+    const q = (document.getElementById('metaSearch')?.value || '').trim().toLowerCase();
+    let filtered = allMeta;
+    if (q) filtered = allMeta.filter(a => (a.title || '').toLowerCase().includes(q) || (a.description || '').toLowerCase().includes(q));
+
+    if (!filtered.length) { grid.innerHTML = '<div class="empty">نتیجه‌ای نیست</div>'; return; }
+
+    grid.innerHTML = filtered.map(a => `
+      <div class="anime-card" onclick="showMetaDetail('${esc(a.id)}')">
+        ${a.poster ? `<img src="${a.poster}" loading="lazy" onerror="this.style.display='none'">` : `<div style="height:120px;background:linear-gradient(135deg,#1a1a2e,#16213e);display:flex;align-items:center;justify-content:center;font-size:2rem">📝</div>`}
+        <div class="info">
+          <div class="title">${esc(a.title)}</div>
+          <div class="meta">${a.year ? '📅 ' + a.year + ' ' : ''}${a.rating ? '⭐ ' + a.rating : ''}</div>
+          ${a.categories && a.categories.length ? `<div class="meta">${a.categories.slice(0,2).map(c => esc(c)).join(' • ')}</div>` : ''}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function filterMeta() { renderMetaGrid(); }
+
+  async function showMetaDetail(animeId) {
+    const d = await api(`/api/meta/${encodeURIComponent(animeId)}`);
+    if (!d || !d.ok) { toast('متادیتا پیدا نشد', 'warn'); return; }
+
+    const m = d;
+    let html = `<h2>${esc(m.title || animeId)}</h2>`;
+
+    if (m.description) {
+      html += `<div class="desc-box">${esc(m.description)}</div>`;
+    }
+
+    html += `<div class="meta-tags">`;
+    if (m.year) html += `<span class="pill">📅 ${m.year}</span>`;
+    if (m.rating) html += `<span class="pill">⭐ ${m.rating}</span>`;
+    if (m.status) html += `<span class="pill">${esc(m.status)}</span>`;
+    (m.categories || []).forEach(c => html += `<span class="pill">${esc(c)}</span>`);
+    html += `</div>`;
+
+    if (m.episodesWithSpoiler > 0) {
+      html += `<p style="color:var(--muted);font-size:13px;margin:12px 0 8px;">🎬 ${m.episodesWithSpoiler} اسپویلر ثبت شده</p>`;
+    }
+
+    document.getElementById('modalContent').innerHTML = html;
+    document.getElementById('modalBg').classList.add('active');
+  }
+
+  function closeModal() { document.getElementById('modalBg').classList.remove('active'); }
+
+  // ==================== DEBUG ====================
+  async function debugPlaylist() {
+    const vod = document.getElementById('debugVod').value.trim();
+    if (!vod) { toast('VOD ID لازم است', 'warn'); return; }
+
+    const out = document.getElementById('debugOutput');
+    out.style.display = 'block';
+    out.textContent = 'در حال دریافت...';
+
+    // اول توکن بگیر
+    const wm = await api(`/api/wm/init?vod=${encodeURIComponent(vod)}`);
+    if (!wm || !wm.ok) { out.textContent = 'خطا در دریافت توکن'; return; }
+
+    // پلی‌لیست رو با توکن بگیر
+    try {
+      const r = await fetch(`/playlist/${vod}?wm=${wm.token}`);
+      const text = await r.text();
+      const found = allAnime.find(a => a.id === vod);
+
+      out.textContent =
+        `VOD: ${vod}\n` +
+        `WM Token: ${wm.token}\n` +
+        `Status: ${r.status}\n\n` +
+        `--- PLAYLIST ---\n${text}\n\n` +
+        `--- ANIME ---\n${found ? found.title : 'نامشخص'}`;
+    } catch (e) {
+      out.textContent = 'ERROR: ' + e.message;
+    }
+  }
+
+  // ==================== INIT ====================
+  loadAnimeList();
+</script>
+</body>
+</html>

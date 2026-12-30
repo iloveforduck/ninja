@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎬 پلیر آفلاین — Anime Worker</title>
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<style>
+:root{--bg:#0b1020;--card:rgba(18,26,48,.95);--line:#26335a;--text:#edf1ff;--muted:#98a7d8;--accent:#8b5cf6;--accent2:#c084fc;--ok:#22c55e;--err:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:linear-gradient(135deg,var(--bg),#0e1530);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+header{padding:14px 18px;background:rgba(8,11,23,.8);border-bottom:1px solid var(--line);backdrop-filter:blur(12px);display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20}
+header h1{font-size:1.1rem;font-weight:800}
+header h1 span{color:var(--accent2);font-size:.85rem;margin-right:6px}
+.badge{background:rgba(34,197,94,.15);color:var(--ok);border:1px solid rgba(34,197,94,.3);padding:4px 10px;border-radius:999px;font-size:.78rem}
+main{flex:1;display:grid;grid-template-columns:320px 1fr;gap:0}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.sidebar{background:var(--card);border-left:1px solid var(--line);overflow-y:auto;max-height:calc(100vh - 56px)}
+.search-box{padding:12px;border-bottom:1px solid var(--line)}
+.search-box input{width:100%;padding:9px 12px;background:#182244;border:1px solid var(--line);border-radius:10px;color:var(--text);font-family:inherit;font-size:.9rem;outline:none}
+.search-box input:focus{border-color:var(--accent)}
+.ep-list{list-style:none}
+.ep-item{padding:10px 14px;border-bottom:1px solid rgba(38,51,90,.4);cursor:pointer;transition:background .15s;display:flex;gap:10px;align-items:center}
+.ep-item:hover{background:rgba(139,92,246,.08)}
+.ep-item.active{background:rgba(139,92,246,.18);border-right:3px solid var(--accent)}
+.ep-num{background:rgba(139,92,246,.2);color:var(--accent2);padding:2px 8px;border-radius:6px;font-size:.78rem;font-weight:700;min-width:36px;text-align:center}
+.ep-info{flex:1;min-width:0}
+.ep-title{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep-meta{font-size:.75rem;color:var(--muted);margin-top:2px}
+.ep-keys{font-size:.7rem;color:var(--ok)}
+.player-area{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;min-height:calc(100vh - 56px)}
+video{width:100%;max-width:960px;max-height:70vh;background:#000;border-radius:14px;border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.now-playing{margin-top:16px;text-align:center;max-width:960px}
+.now-playing h2{font-size:1.1rem;margin-bottom:4px}
+.now-playing p{color:var(--muted);font-size:.88rem}
+.empty-state{color:var(--muted);text-align:center;padding:60px 20px;font-size:1rem}
+.count-badge{margin-right:auto;font-size:.8rem;color:var(--muted)}
+</style>
+<script>window.__DOMAINS__={"MAIN":"anime-ninja.com","WWW":"www.anime-ninja.com","WATCH":"watch.anime-ninja.com","VOD":"vod.anime-ninja.com","ALL":["anime-ninja.com","www.anime-ninja.com","watch.anime-ninja.com","vod.anime-ninja.com"]};</script>
+</head>
+<body>
+<header>
+  <h1>🎬 پلیر آفلاین <span>Anime Worker</span></h1>
+  <span class="badge">🔓 بدون نیاز به اکانت</span>
+  <span class="count-badge" id="total-count"></span>
+</header>
+<main>
+  <aside class="sidebar">
+    <div class="search-box"><input id="search" type="text" placeholder="جستجوی انیمه / قسمت..."></div>
+    <ul class="ep-list" id="ep-list"></ul>
+  </aside>
+  <section class="player-area">
+    <video id="video" controls playsinline></video>
+    <div class="now-playing" id="now-playing">
+      <div class="empty-state">یک قسمت از لیست سمت راست انتخاب کنید</div>
+    </div>
+    <div class="subtitle-controls" id="subtitle-controls" style="display:none; margin-top:12px; text-align:center; max-width:960px;">
+      <label style="display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:.88rem;">
+        زیرنویس:
+        <select id="subtitle-select" style="padding:6px 10px;background:#182244;border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit;font-size:.85rem;">
+          <option value="">بدون زیرنویس</option>
+        </select>
+      </label>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let allItems = [];
+let hls = null;
+
+async function loadLibrary() {
+  try {
+    const r = await fetch('/api/offline/library');
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Failed');
+    allItems = d.items || [];
+    $('total-count').textContent = `${allItems.length} قسمت قابل پخش`;
+    renderList(allItems);
+  } catch (e) {
+    $('ep-list').innerHTML = `<li class="empty-state">❌ خطا در بارگذاری کتابخانه: ${e.message}<br><small>مطمئن شوید سرور در حال اجراست</small></li>`;
+  }
+}
+
+function renderList(items) {
+  const list = $('ep-list');
+  if (!items.length) {
+    list.innerHTML = '<li class="empty-state">قسمتی یافت نشد</li>';
+    return;
+  }
+  list.innerHTML = items.map((ep, i) => `
+    <li class="ep-item" data-idx="${i}" onclick="playItem(${i})">
+      <span class="ep-num">${ep.number}</span>
+      <div class="ep-info">
+        <div class="ep-title">${esc(ep.animeTitle)} — ${esc(ep.title)}</div>
+        <div class="ep-meta">فصل ${ep.seasonNumber} | ${ep.arcTitle}</div>
+        <div class="ep-keys">🔑 ${ep.keys.length} کلید${ep.subtitleFa ? ' | 🇮🇷' : ''}${ep.subtitleEn ? ' | 🇬🇧' : ''}</div>
+      </div>
+    </li>
+  `).join('');
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function playItem(idx) {
+  const ep = allItems[idx];
+  if (!ep) return;
+
+  // Highlight active
+  document.querySelectorAll('.ep-item').forEach(el => el.classList.toggle('active', Number(el.dataset.idx) === idx));
+
+  // Update now playing
+  $('now-playing').innerHTML = `
+    <h2>${esc(ep.animeTitle)} — قسمت ${ep.number}: ${esc(ep.title)}</h2>
+    <p>فصل ${ep.seasonNumber} | ${esc(ep.arcTitle)} | 🔑 ${ep.keys.length} کلید ذخیره‌شده</p>
+  `;
+
+  // Build offline playlist URL with embedded keys
+  const keysHex = ep.keys.map(k => k.hex).join(',');
+  const src = `/api/offline/playlist?vod=${encodeURIComponent(ep.vod)}&keys=${encodeURIComponent(keysHex)}`;
+
+  const video = $('video');
+  
+  // Remove existing subtitle tracks
+  const existingTracks = video.querySelectorAll('track');
+  existingTracks.forEach(t => t.remove());
+
+  // Setup subtitle selector
+  const subSelect = $('subtitle-select');
+  const subControls = $('subtitle-controls');
+  subSelect.innerHTML = '<option value="">بدون زیرنویس</option>';
+  
+  if (ep.subtitleFa) {
+    const opt = document.createElement('option');
+    opt.value = 'fa';
+    opt.textContent = 'فارسی 🇮🇷';
+    subSelect.appendChild(opt);
+  }
+  if (ep.subtitleEn) {
+    const opt = document.createElement('option');
+    opt.value = 'en';
+    opt.textContent = 'English 🇬🇧';
+    subSelect.appendChild(opt);
+  }
+  
+  if (ep.subtitleFa || ep.subtitleEn) {
+    subControls.style.display = 'block';
+    subSelect.onchange = () => {
+      const lang = subSelect.value;
+      // Remove existing tracks
+      const tracks = video.querySelectorAll('track');
+      tracks.forEach(t => t.remove());
+      if (lang) {
+        const track = document.createElement('track');
+        track.kind = 'subtitles';
+        track.srclang = lang;
+        track.label = lang === 'fa' ? 'فارسی' : 'English';
+        track.src = `/api/offline/subtitle/${lang}?vod=${encodeURIComponent(ep.vod)}`;
+        track.default = true;
+        video.appendChild(track);
+        video.textTracks[0].mode = 'showing';
+      }
+    };
+  } else {
+    subControls.style.display = 'none';
+  }
+
+  if (window.Hls && Hls.isSupported()) {
+    if (hls) hls.destroy();
+    hls = new Hls({ enableWorker: true, lowLatencyMode: false });
+    hls.loadSource(src);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+    hls.on(Hls.Events.ERROR, (_, data) => {
+      if (data.fatal) console.error('[HLS] Fatal:', data);
+    });
+  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = src;
+    video.play().catch(() => {});
+  }
+}
+
+$('search').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase();
+  const filtered = q
+    ? allItems.filter(ep =>
+        ep.animeTitle.toLowerCase().includes(q) ||
+        ep.title.toLowerCase().includes(q) ||
+        ep.arcTitle.toLowerCase().includes(q) ||
+        String(ep.number).includes(q))
+    : allItems;
+  renderList(filtered);
+});
+
+loadLibrary();
+</script>
+</body>
+</html>
